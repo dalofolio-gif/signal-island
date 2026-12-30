@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>시그널 아일랜드 2036 — 고3 철학 실시간 보드·생존·추리 게임</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+
+  <!-- ===================== 입장 화면 ===================== -->
+  <section id="join-screen" class="join-screen">
+    <div class="join-card">
+      <div class="eyebrow">🔥 고3 철학 마지막 수업 · 실시간 2D 보드 · 생존 · 추리</div>
+      <h1 style="font-size:28px;font-weight:800;margin-bottom:6px;">🏝️ 시그널 아일랜드 2036</h1>
+      <p style="font-size:13.5px;color:#cbd5e1;line-height:1.55;">
+        선생님도 규칙도 없는 5일간의 무인도 항해. 지도를 직접 누비며 <strong>중앙 봉화불</strong>을 지키고,
+        우리 사이에 숨어든 <strong>소마 요원</strong>을 찾아내 구조선을 불러내세요!
+      </p>
+
+      <div class="join-pillars">
+        <div class="pillar-box">
+          <strong>🔥 봉화의 섬</strong>
+          5일 동안 중앙 봉화를 꺼뜨리지 않으면 전원 구조!
+        </div>
+        <div class="pillar-box">
+          <strong>🧭 항로 보드</strong>
+          10개 거점을 누비며 자원 관리·연대의 다리 협동·선물!
+        </div>
+        <div class="pillar-box">
+          <strong>🫧 소마 추리</strong>
+          질문의 등대 스캔 & 밤 해독 투표로 소마 요원 적발!
+        </div>
+      </div>
+
+      <form id="join-form">
+        <label style="display:block;font-size:12.5px;font-weight:600;color:#cbd5e1;margin-bottom:5px;">내 이름 (교사 사후 리포트용 · 게임 중엔 가명으로 활동)</label>
+        <input id="real-name-input" class="input" type="text" maxlength="16" placeholder="예: 김철수" required autocomplete="off" style="margin-bottom:12px;" />
+
+        <div class="mask-row">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="mask-emoji" style="font-size:28px;">🦉</span>
+            <div>
+              <strong id="mask-name" style="display:block;font-size:14.5px;color:#fef3c7;">질문하는 올빼미</strong>
+              <small style="font-size:11.5px;color:#94a3b8;">보드판 위 내 캐릭터 말 & 익명 가면</small>
+            </div>
+          </div>
+          <button type="button" id="reroll-mask-btn" class="btn btn-ghost btn-sm">🎲 변경</button>
+        </div>
+
+        <label style="display:block;font-size:12.5px;font-weight:600;color:#cbd5e1;margin-bottom:5px;">섬 코드 (기본값 그대로 입장하세요)</label>
+        <input id="room-code-input" class="input" type="text" maxlength="20" value="ISLAND26" style="margin-bottom:14px;" />
+
+        <button type="submit" id="join-submit-btn" class="btn btn-fire btn-full">🏝️ 시그널 아일랜드 상륙하기</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================== 메인 게임 화면 ===================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="top-left">
+        <span class="brand">🏝️ 시그널 아일랜드</span>
+        <span id="day-pill" class="pill">DAY 1 / 5</span>
+        <span id="phase-pill" class="pill" style="background:rgba(56,189,248,0.16);border-color:rgba(56,189,248,0.4);color:#bae6fd;">출항 대기</span>
+      </div>
+
+      <div class="gauges">
+        <div class="gauge-item">
+          <div class="gauge-head">
+            <span style="color:#fdba74;">🔥 중앙 봉화</span>
+            <span id="beacon-pct">75%</span>
+          </div>
+          <div class="gauge-track"><div id="beacon-bar" class="gauge-fill-fire" style="width:75%"></div></div>
+        </div>
+        <div class="gauge-item">
+          <div class="gauge-head">
+            <span style="color:#c4b5fd;">🫧 소마 안개</span>
+            <span id="fog-pct">0%</span>
+          </div>
+          <div class="gauge-track"><div id="fog-bar" class="gauge-fill-fog" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <button type="button" id="role-peek-btn" class="btn btn-ghost btn-sm" title="클릭해 내 비밀 역할을 확인/숨김">🔒 역할 보기</button>
+        <button type="button" id="mute-btn" class="btn btn-ghost btn-sm" title="효과음 켜기/끄기">🔊</button>
+        <span id="timer-box" class="timer-box">--:--</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- 왼쪽: 실시간 2D Canvas 보드 + 하단 액션 콘솔 -->
+      <section class="left-col">
+        <div class="board-wrap">
+          <canvas id="island-canvas"></canvas>
+
+          <!-- Canvas 위 실시간 내 자원 HUD -->
+          <div id="hud-strip" class="hud-strip">
+            <span id="hud-ap" class="hud-chip ap">⚡ AP 3/3</span>
+            <span id="hud-wood" class="hud-chip">🪵 장작 1</span>
+            <span id="hud-gold" class="hud-chip">💰 골드 10</span>
+            <span id="hud-soul" class="hud-chip">💜 마음 70</span>
+            <span id="hud-kairos" class="hud-chip">⭐ 카이로스 0</span>
+          </div>
+
+          <!-- 단계별 모달 오버레이 (로비 / 역할 공개 / 밤 폭풍 / 밤 추리 / 정산 / 엔딩) -->
+          <div id="board-overlay" class="board-overlay hidden"></div>
+        </div>
+
+        <!-- 하단 거점 액션 콘솔 -->
+        <div id="action-console" class="action-console"></div>
+      </section>
+
+      <!-- 오른쪽: 실시간 생존 무전기 (채팅 + 등대 단서함) -->
+      <aside class="chat-panel">
+        <div class="chat-tabs">
+          <button type="button" id="tab-chat" class="chat-tab active">💬 생존 무전기</button>
+          <button type="button" id="tab-clues" class="chat-tab">🔭 등대 단서함 (<span id="clue-count">0</span>)</button>
+        </div>
+
+        <div id="chat-messages" class="chat-messages"></div>
+        <div id="clue-list" class="clue-list hidden"></div>
+
+        <div class="chat-composer">
+          <div id="ping-bar" class="ping-bar"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" class="chat-input" type="text" maxlength="220" placeholder="역할 분담이나 추리를 짧게 보내보세요 (Enter)..." autocomplete="off" />
+            <button type="submit" class="btn btn-fire btn-sm">전송</button>
+          </form>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./js/game-client.js"></script>
+</body>
+</html>
